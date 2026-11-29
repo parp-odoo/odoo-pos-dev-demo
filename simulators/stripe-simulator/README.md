@@ -6,7 +6,7 @@ Offline stand-in for Stripe Terminal. It has three parts:
 |---|---|
 | `server.py` | `api.stripe.com`: connection tokens, PaymentIntents (create, get, capture, cancel), charges, refunds, terminal readers, account |
 | `static/terminal-sim.js` (served at `/terminal/v1/`) | `js.stripe.com/terminal/v1/`: the global `StripeTerminal.create(...)` and every method of the [JS SDK](https://docs.stripe.com/terminal/references/api/js-sdk) |
-| `pos_stripe_simulator` (in `/home/odoo/odoo/odoo-pos-dev-demo/addons/`) | Odoo addon that sends the `pos_stripe` traffic to the simulator; see its README |
+| `pos_stripe_simulator` (in `../../addons/`) | Odoo addon that sends the `pos_stripe` traffic to the simulator; see its README |
 
 The server needs only Python 3.9 or later and has no dependencies. PaymentIntents, refunds, readers and the MCC are saved to `state.json` next to `server.py` and survive restarts (`--state-file ""` for memory only; **Reset state** on the dashboard clears them).
 
@@ -24,7 +24,7 @@ Open http://localhost:8099/ to get the dashboard. From there you can:
 ## Use it with Odoo POS
 
 1. Start the server.
-2. Add `/home/odoo/odoo/odoo-pos-dev-demo/addons` to `addons_path` (already done in `odoo-dev.conf`).
+2. Add this repository's `addons` directory to `addons_path`.
 3. Install **POS Stripe Simulator** (`pos_stripe_simulator`). Development databases only.
 4. If Odoo can't reach the simulator at `http://localhost:8099` (for example under Docker), set the system parameter `pos_stripe_simulator.url` to an address it can reach.
 5. On the Stripe POS payment method, set **Stripe Serial Number** to one of these:

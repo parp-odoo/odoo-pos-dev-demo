@@ -26,6 +26,6 @@
     'auto_install': ['point_of_sale'],
     'author': 'Parthkumar Patel (PARP)',
     'license': 'LGPL-3',
-    'version': '1.1.0',
+    'version': '1.2.0',
     'external_dependencies': {'python': ['dotenv']},
 }

@@ -5,6 +5,8 @@ _build/
 .*
 !.gitignore
 !.mailmap
+!.github
+!.env.example
 # compiled python files
 *.py[co]
 __pycache__/
@@ -43,3 +45,10 @@ package.json
 odoo_query_shell/
 
 simulators/**/*.json
+
+# secrets and local state
+.env.*
+!.env.example
+*.pem
+*.key
+simulators/**/state.json

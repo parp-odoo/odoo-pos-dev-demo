@@ -12,5 +12,5 @@
     'auto_install': ['l10n_in_pos_urban_piper'],
     'author': 'Parthkumar Patel (PARP)',
     'license': 'LGPL-3',
-    'version': '1.1.0',
+    'version': '1.2.0',
 }

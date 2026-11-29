@@ -1,6 +1,6 @@
 {
     'name': 'POS DPO Pay Simulator',
-    'version': '1.0',
+    'version': '1.2.0',
     'category': 'Sales/Point of Sale',
     'summary': 'Route POS DPO Pay traffic to the local DPO Pay simulator (development only)',
     'description': """

@@ -1,6 +1,6 @@
 {
     'name': 'POS Stripe Simulator',
-    'version': '1.0',
+    'version': '1.2.0',
     'category': 'Sales/Point of Sale',
     'summary': 'Route POS Stripe Terminal traffic to the local Stripe simulator (development only)',
     'description': """

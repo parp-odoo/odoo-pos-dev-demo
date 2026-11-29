@@ -1,7 +1,20 @@
 # Odoo POS Extra Demo Data
 
-Developer demo addons for Point of Sale. Use the repository branch matching
-Odoo: `18.0`, `19.0`, `saas-19.1` through `saas-19.4`, `20.0`, or `master`.
+Odoo addons that turn a demo database into a ready-to-test Point of Sale: printers, payment terminals, self-order and more.
+
+[![checks](https://github.com/parp-odoo/odoo-pos-dev-demo/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/parp-odoo/odoo-pos-dev-demo/actions/workflows/checks.yml)
+[![release](https://img.shields.io/github/v/release/parp-odoo/odoo-pos-dev-demo)](https://github.com/parp-odoo/odoo-pos-dev-demo/releases/latest)
+[![license: LGPL-3.0](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
+
+<p align="center"><img src="docs/demo.gif" alt="Odoo POS Extra Demo demo: a fresh demo database opens a Point of Sale that is already configured" width="800"></p>
+
+```bash
+git clone -b master https://github.com/parp-odoo/odoo-pos-dev-demo.git && pip install -r odoo-pos-dev-demo/requirements.txt
+```
+
+Use the branch matching your Odoo: `18.0`, `19.0`, `saas-19.1` through
+`saas-19.4`, `20.0`, or `master`. The addons need Odoo Community and
+Enterprise on the same branch.
 
 ## Setup
 
@@ -30,9 +43,20 @@ browser split view, install the bundled
 | `pos_up_extra_demo` | US UrbanPiper stores/providers, optional webhook URL and a quick-order debug button. |
 | `pos_up_in_extra_demo` | UrbanPiper credentials/providers for the Indian restaurant. |
 | `pos_hr_extra_demo` | Employee login on the main company's demo configurations, with employees named after each supported role. |
+| `pos_stripe_simulator` | Sends Stripe Terminal traffic to `simulators/stripe-simulator` (development only). |
 | `pos_dpopay_simulator` | Sends DPO Pay terminal traffic to `simulators/dpo-terminal` (development only); demo databases get a **DPO Simulator** payment method. |
 | `l10n_de_pos_cert_demo` | German furniture shop and restaurant, Fiskaly registration via local IAP, preparation display and printers. |
 
 UrbanPiper setup is skipped when the store identifier or credentials are missing.
 An absent `NGROK_URL` leaves the existing base URL unchanged. Quick demo orders
 require an open POS session and a configured product and delivery provider.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to
+[Discussions](https://github.com/parp-odoo/odoo-pos-dev-demo/discussions).
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[LGPL-3.0](LICENSE), like Odoo Community.

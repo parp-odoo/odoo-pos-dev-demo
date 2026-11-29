@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest demo data, a simulator or a setup that would speed up POS testing.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you set up by hand today?
+      description: The manual configuration this would save.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should the demo database contain?
+    validations:
+      required: true
+  - type: input
+    id: branch
+    attributes:
+      label: Odoo version(s) it applies to
+      placeholder: master, 20.0

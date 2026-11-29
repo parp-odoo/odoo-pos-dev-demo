@@ -1,0 +1,46 @@
+name: Bug report
+description: A demo addon fails to install, or sets something up wrong.
+labels: [bug]
+body:
+  - type: input
+    id: branch
+    attributes:
+      label: Odoo version / repository branch
+      placeholder: master, 20.0, saas-19.4, ...
+    validations:
+      required: true
+  - type: input
+    id: addon
+    attributes:
+      label: Addon(s) involved
+      placeholder: pos_restaurant_extra_demo
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and Python version
+      placeholder: Ubuntu 24.04, Python 3.12
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact odoo-bin command (addons path, -i, --with-demo).
+      placeholder: |
+        1. odoo-bin ... -d test --with-demo -i pos_extra_demo
+        2. Open the Furniture Shop POS
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log / traceback
+      description: Remove any credentials from `.env` before pasting.
+      render: text

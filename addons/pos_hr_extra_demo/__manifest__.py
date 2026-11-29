@@ -9,7 +9,7 @@
     'installable': True,
     'author': 'Parthkumar Patel (PARP)',
     'license': 'LGPL-3',
-    'version': '1.1.0',
+    'version': '1.2.0',
     'summary': 'Configure Mitchell Admin and employees named after their POS access roles.',
     'description': 'Configure Mitchell Admin and employees named after their POS access roles.',
 }
