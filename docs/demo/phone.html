@@ -1,0 +1,21 @@
+<!doctype html>
+<!--
+  Phone frame for the self-order scene: shows ?src=<self-order URL> in a
+  360×630 screen on a 1280×720 stage, so it reads as a customer's phone.
+-->
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden;
+  background: linear-gradient(135deg, #2b1d33 0%, #714B67 60%, #017e84 100%); }
+#phone { position: absolute; left: 120px; top: 66px; width: 360px; height: 630px; border: 12px solid #111;
+  border-radius: 44px; overflow: hidden; background: #fff; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+iframe { width: 100%; height: 100%; border: 0; }
+#side { position: absolute; left: 570px; top: 230px; width: 560px; color: #fff;
+  font: 700 40px/1.25 "DejaVu Sans", Arial, sans-serif; }
+#side small { display: block; margin-top: 16px; font-weight: 400; font-size: 24px; opacity: .85; }
+</style></head><body>
+<div id="phone"><iframe id="app"></iframe></div>
+<div id="side">Guests order from their phone<small>Restaurant self-ordering, set up by pos_restaurant_extra_demo</small></div>
+<script>
+document.getElementById('app').src = new URLSearchParams(location.search).get('src');
+</script>
+</body></html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  "Tilly", the demo mascot: a small POS terminal with a receipt for a hat.
+  Rendered to transparent PNGs by record.js, one per mood and blink state:
+    mascot.html?mood=grumpy|thinking|happy|excited&blink=0|1&say=Text
+-->
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; background: transparent; }
+#stage { width: 420px; height: 300px; position: relative; font-family: "DejaVu Sans", Arial, sans-serif; }
+#bubble { position: absolute; left: 0; top: 8px; width: 230px; padding: 14px 16px; background: #fff;
+  border: 3px solid #2b1d33; border-radius: 18px; font-size: 20px; line-height: 1.25; color: #2b1d33;
+  font-weight: 700; box-shadow: 4px 4px 0 rgba(43, 29, 51, .25); }
+#bubble:after { content: ""; position: absolute; right: -22px; top: 46px; border: 12px solid transparent;
+  border-left: 18px solid #2b1d33; }
+#bubble:before { content: ""; position: absolute; right: -15px; top: 49px; border: 9px solid transparent;
+  border-left: 14px solid #fff; z-index: 1; }
+svg { position: absolute; right: 0; bottom: 0; }
+</style></head><body>
+<div id="stage">
+  <div id="bubble"></div>
+  <svg width="170" height="230" viewBox="0 0 170 230" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8a5f80"/><stop offset="1" stop-color="#5e3d56"/>
+      </linearGradient>
+    </defs>
+    <!-- receipt hat -->
+    <g id="receipt">
+      <path d="M60 8 h50 v46 h-50 z" fill="#fff" stroke="#2b1d33" stroke-width="3"/>
+      <path d="M60 8 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l2 -2" fill="none" stroke="#2b1d33" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="68" y1="20" x2="102" y2="20" stroke="#b9a7b5" stroke-width="3"/>
+      <line x1="68" y1="30" x2="94" y2="30" stroke="#b9a7b5" stroke-width="3"/>
+      <line x1="68" y1="40" x2="100" y2="40" stroke="#b9a7b5" stroke-width="3"/>
+    </g>
+    <!-- arms -->
+    <g id="arms" stroke="#2b1d33" stroke-width="6" stroke-linecap="round" fill="none"></g>
+    <!-- body -->
+    <rect x="25" y="50" width="120" height="130" rx="26" fill="url(#body)" stroke="#2b1d33" stroke-width="4"/>
+    <!-- screen face -->
+    <rect x="40" y="64" width="90" height="70" rx="14" fill="#e6f7f6" stroke="#2b1d33" stroke-width="3"/>
+    <g id="face"></g>
+    <!-- keypad -->
+    <g fill="#d8c7d3">
+      <rect x="46" y="144" width="18" height="10" rx="3"/><rect x="76" y="144" width="18" height="10" rx="3"/><rect x="106" y="144" width="18" height="10" rx="3"/>
+      <rect x="46" y="160" width="18" height="10" rx="3"/><rect x="76" y="160" width="18" height="10" rx="3"/><rect x="106" y="160" width="18" height="10" rx="3" fill="#017e84"/>
+    </g>
+    <!-- feet -->
+    <rect x="42" y="180" width="28" height="16" rx="8" fill="#2b1d33"/>
+    <rect x="100" y="180" width="28" height="16" rx="8" fill="#2b1d33"/>
+    <g id="extra"></g>
+  </svg>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const mood = q.get('mood') || 'happy';
+const blink = q.get('blink') === '1';
+const say = q.get('say');
+const bubble = document.getElementById('bubble');
+if (say) { bubble.textContent = say; } else { bubble.remove(); }
+
+const eyes = {
+  grumpy: '<path d="M54 86 l16 6" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/><path d="M116 86 l-16 6" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/><circle cx="64" cy="98" r="5" fill="#2b1d33"/><circle cx="106" cy="98" r="5" fill="#2b1d33"/>',
+  thinking: '<circle cx="66" cy="92" r="5" fill="#2b1d33"/><circle cx="108" cy="92" r="5" fill="#2b1d33"/><path d="M98 80 q10 -6 18 0" stroke="#2b1d33" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  happy: '<path d="M56 96 q8 -10 16 0" stroke="#2b1d33" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M98 96 q8 -10 16 0" stroke="#2b1d33" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  excited: '<path d="M64 84 l3 7 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 z" fill="#f4b400" stroke="#2b1d33" stroke-width="2"/><path d="M106 84 l3 7 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 z" fill="#f4b400" stroke="#2b1d33" stroke-width="2"/>',
+};
+const closed = '<path d="M56 94 h16" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/><path d="M98 94 h16" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/>';
+const mouths = {
+  grumpy: '<path d="M70 122 q15 -12 30 0" stroke="#2b1d33" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  thinking: '<path d="M74 118 h18" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/>',
+  happy: '<path d="M66 110 q19 18 38 0" stroke="#2b1d33" stroke-width="4" fill="#fff" stroke-linecap="round"/><circle cx="52" cy="110" r="6" fill="#f3a6b8" opacity=".8"/><circle cx="118" cy="110" r="6" fill="#f3a6b8" opacity=".8"/>',
+  excited: '<path d="M64 108 q21 26 42 0 z" fill="#c0392b" stroke="#2b1d33" stroke-width="4" stroke-linejoin="round"/><circle cx="52" cy="110" r="6" fill="#f3a6b8" opacity=".8"/><circle cx="118" cy="110" r="6" fill="#f3a6b8" opacity=".8"/>',
+};
+const arms = {
+  grumpy: '<path d="M26 120 q-14 8 -6 26"/><path d="M144 120 q14 8 6 26"/>',
+  thinking: '<path d="M26 120 q-14 10 -8 28"/><path d="M144 130 q22 -6 4 -30"/>',
+  happy: '<path d="M26 118 q-18 -4 -18 -22"/><path d="M144 118 q18 -4 18 -22"/>',
+  excited: '<path d="M26 110 q-16 -14 -8 -40"/><path d="M144 110 q16 -14 8 -40"/>',
+};
+const extra = {
+  grumpy: '<path d="M134 60 q6 10 0 16 q-6 -6 0 -16 z" fill="#6ec6f0" stroke="#2b1d33" stroke-width="2"/>',
+  thinking: '<circle cx="150" cy="44" r="4" fill="#2b1d33"/><circle cx="158" cy="32" r="5" fill="#2b1d33"/><circle cx="164" cy="18" r="6" fill="#2b1d33"/>',
+  happy: '',
+  excited: '<path d="M8 40 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 z" fill="#f4b400"/><path d="M152 150 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" fill="#f4b400"/>',
+};
+document.getElementById('face').innerHTML = (blink ? closed : eyes[mood]) + mouths[mood];
+document.getElementById('arms').innerHTML = arms[mood];
+document.getElementById('extra').innerHTML = extra[mood];
+</script>
+</body></html>

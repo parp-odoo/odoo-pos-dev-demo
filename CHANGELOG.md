@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The demo GIF now shows the repository's use case: a stock demo database,
+  the install, then the same shop and restaurant set up by the addons, with
+  an animated mascot. `docs/demo/` holds the scripts that regenerate it.
+
 ## [1.2.0] - 2026-11-29
 
 First tagged release. Covers everything since the repository started.

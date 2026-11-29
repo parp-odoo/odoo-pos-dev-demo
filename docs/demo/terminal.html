@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  Terminal scene for the demo GIF: types the install command, then prints
+  module-loading lines in fast-forward. The lines are real odoo-bin
+  output with timestamps and PIDs trimmed; record.js screenshots it while it plays.
+-->
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; width: 1280px; height: 720px; background: #1e1e2e; overflow: hidden; }
+#win { position: absolute; inset: 40px 60px; background: #181825; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  font: 22px/1.5 "DejaVu Sans Mono", monospace; color: #cdd6f4; }
+#bar { height: 44px; border-bottom: 1px solid #313244; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+#bar i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+#bar span { margin-left: 16px; color: #7f849c; font-size: 18px; }
+#out { padding: 18px 24px; white-space: pre-wrap; }
+.p { color: #a6e3a1; } .d { color: #7f849c; } .ok { color: #a6e3a1; font-weight: bold; }
+#cur { display: inline-block; width: 12px; height: 24px; background: #cdd6f4; vertical-align: -4px; }
+</style></head><body>
+<div id="win"><div id="bar"><i style="background:#f38ba8"></i><i style="background:#f9e2af"></i><i style="background:#a6e3a1"></i><span>~/odoo</span></div>
+<div id="out"></div></div>
+<script>
+const out = document.getElementById('out');
+const cmd = './odoo-bin -d pos_demo --with-demo \\\n    --addons-path=addons,../enterprise,../odoo-pos-dev-demo/addons \\\n    -i pos_restaurant_extra_demo';
+const lines = [
+  ['d', 'INFO pos_demo odoo.modules.loading: Loading module point_of_sale'],
+  ['d', 'INFO pos_demo odoo.modules.loading: Loading module pos_restaurant'],
+  ['d', 'INFO pos_demo odoo.modules.loading: Loading module pos_self_order'],
+  ['', 'INFO pos_demo odoo.modules.loading: Loading module pos_extra_demo'],
+  ['', 'INFO pos_demo odoo.modules.loading: Loading module pos_restaurant_extra_demo'],
+  ['ok', 'INFO pos_demo odoo.registry: Registry loaded in 110.2s'],
+];
+let html = '<span class="p">$</span> ';
+const render = (cursor) => { out.innerHTML = html + (cursor ? '<span id="cur"></span>' : ''); };
+window.play = async (typeMs = 28, lineMs = 260) => {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  for (const ch of cmd) { html += ch === '\n' ? '\n' : ch.replace('<', '&lt;'); render(true); await sleep(typeMs); }
+  html += '\n'; render(true); await sleep(400);
+  for (const [cls, text] of lines) { html += `<span class="${cls}">${text}</span>\n`; render(true); await sleep(lineMs); }
+  window.done = true;
+};
+render(true);
+</script>
+</body></html>

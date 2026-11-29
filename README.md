@@ -6,7 +6,7 @@ Odoo addons that turn a demo database into a ready-to-test Point of Sale: printe
 [![release](https://img.shields.io/github/v/release/parp-odoo/odoo-pos-dev-demo)](https://github.com/parp-odoo/odoo-pos-dev-demo/releases/latest)
 [![license: LGPL-3.0](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
 
-<p align="center"><img src="docs/demo.gif" alt="Odoo POS Extra Demo demo: a fresh demo database opens a Point of Sale that is already configured" width="800"></p>
+<p align="center"><img src="docs/demo.gif" alt="Before and after: a stock Odoo demo database, installing the addons, then the same shop with multi-currency cash, online payment and a cash drawer, and restaurant self-ordering on a phone" width="800"></p>
 
 ```bash
 git clone -b master https://github.com/parp-odoo/odoo-pos-dev-demo.git && pip install -r odoo-pos-dev-demo/requirements.txt
