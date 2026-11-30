@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal Printer</title>
+<style>
+  :root {
+    --bg: #e9e7e3; --panel: #ffffff; --text: #1f2328; --muted: #6b6f76; --line: #d4d1cb;
+    --accent: #714b67; --ok: #1a7f37; --err: #cf222e; --paper-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1c1f; --panel: #26282c; --text: #e6e6e6; --muted: #9aa0a6; --line: #3a3d42;
+      --accent: #c39bd3; --paper-shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 16px; margin: 0; }
+  .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .dot.off { background: var(--err); }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 24px 16px 64px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 15vh; }
+  .empty code { background: var(--panel); padding: 2px 6px; border-radius: 4px; }
+  .receipt { width: min(100%, 608px); animation: drop .35s ease-out; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  .meta b { color: var(--text); }
+  .tag { padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); }
+  .paper { background: #fff; box-shadow: var(--paper-shadow); line-height: 0; }
+  .paper img { display: block; width: 100%; height: auto; }
+  .actions { display: flex; gap: 12px; margin-top: 6px; font-size: 12px; }
+  .actions a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  pre.hex {
+    margin: 6px 0 0; padding: 10px; max-height: 320px; overflow: auto; font-size: 11px; line-height: 1.35;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; white-space: pre;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 Thermal Printer</h1>
+  <span class="status"><span class="dot" id="dot"></span><span id="status">listening on port <span id="port"></span></span></span>
+  <span class="status" id="count"></span>
+  <span class="spacer"></span>
+  <button class="primary" id="test">Test print</button>
+  <button id="clear">Clear</button>
+</header>
+<main id="list"></main>
+
+<script>
+  const list = document.getElementById("list");
+  const port = location.port || (location.protocol === "https:" ? "443" : "80");
+  document.getElementById("port").textContent = port;
+  let lastId = 0;
+  let total = 0;
+
+  function showEmpty() {
+    list.innerHTML = `<div class="empty"><p>No receipts yet.</p>
+      <p>Print raw ESC/POS to <code>127.0.0.1:${port}</code>, e.g.<br><br>
+      <code>printf 'Hello\\n\\x1dV\\x00' | nc -q1 127.0.0.1 ${port}</code></p></div>`;
+  }
+
+  function hexdump(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const rows = [];
+    for (let i = 0; i < bytes.length; i += 16) {
+      const chunk = bytes.slice(i, i + 16);
+      const hex = [...chunk].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      const ascii = [...chunk].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
+      rows.push(`${i.toString(16).padStart(6, "0")}  ${hex.padEnd(47)}  ${ascii}`);
+    }
+    return rows.join("\n");
+  }
+
+  function card(r) {
+    const el = document.createElement("section");
+    el.className = "receipt";
+    const time = new Date(r.time).toLocaleString();
+    const notes = (r.notes || []).map((n) => `<span class="tag">${n}</span>`).join("");
+    el.innerHTML = `
+      <div class="meta"><b>#${r.id}</b><span>${time}</span><span>from ${r.source}</span>
+        <span>${r.bytes} bytes</span>${notes}</div>
+      <div class="paper"><img src="/receipts/${r.id}.png" width="${r.width}" height="${r.height}" alt="Receipt ${r.id}"></div>
+      <div class="actions">
+        <a href="/receipts/${r.id}.png" download="receipt-${r.id}.png">Download PNG</a>
+        <a data-hex>Show raw bytes</a>
+      </div>`;
+    const toggle = el.querySelector("[data-hex]");
+    toggle.addEventListener("click", async () => {
+      const existing = el.querySelector("pre.hex");
+      if (existing) {
+        existing.remove();
+        toggle.textContent = "Show raw bytes";
+        return;
+      }
+      const pre = document.createElement("pre");
+      pre.className = "hex";
+      pre.textContent = "Loading…";
+      el.appendChild(pre);
+      toggle.textContent = "Hide raw bytes";
+      const res = await fetch(`/receipts/${r.id}.bin`);
+      pre.textContent = res.ok ? hexdump(await res.arrayBuffer()) : "Raw data unavailable";
+    });
+    return el;
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch(`/api/receipts?after=${lastId}`);
+      const { receipts } = await res.json();
+      document.getElementById("dot").classList.remove("off");
+      if (receipts.length) {
+        if (!lastId) list.innerHTML = "";
+        // newest first: insert oldest of the batch first so the newest ends on top
+        for (const r of [...receipts].reverse()) list.prepend(card(r));
+        lastId = receipts[0].id;
+        total += receipts.length;
+      } else if (!lastId && !list.children.length) {
+        showEmpty();
+      }
+      document.getElementById("count").textContent = total ? `· ${total} receipt${total > 1 ? "s" : ""}` : "";
+    } catch {
+      document.getElementById("dot").classList.add("off");
+    }
+  }
+
+  document.getElementById("test").addEventListener("click", async () => {
+    await fetch("/api/test", { method: "POST" });
+    poll();
+  });
+  document.getElementById("clear").addEventListener("click", async () => {
+    if (!confirm("Delete all receipts?")) return;
+    await fetch("/api/clear", { method: "POST" });
+    lastId = 0;
+    total = 0;
+    list.innerHTML = "";
+    poll();
+  });
+
+  poll();
+  setInterval(poll, 1000);
+</script>
+</body>
+</html>

@@ -36,3 +36,18 @@ browser split view, install the bundled
 UrbanPiper setup is skipped when the store identifier or credentials are missing.
 An absent `NGROK_URL` leaves the existing base URL unchanged. Quick demo orders
 require an open POS session and a configured product and delivery provider.
+
+## Simulators
+
+Local servers in `simulators/` that replace payment terminals and printers during development.
+They are run on their own, outside Odoo. Their Python packages are in `requirements.txt`.
+
+| Simulator | What it replaces | Run | Default URL |
+| --- | --- | --- | --- |
+| [DPO Pay terminal](simulators/dpo-terminal/README.md) | DPO Pay (N-Genius push) API and terminal, used with `pos_dpopay_simulator` | `python3 server.py --port 8000` | http://127.0.0.1:8000/ |
+| [Stripe Terminal](simulators/stripe-simulator/README.md) | Stripe API and Terminal JS SDK, used with `pos_stripe_simulator` | `python3 server.py --port 8099` | http://127.0.0.1:8099/ |
+| [iMin printer](simulators/imin/README.md) | iMin printer integration: shows printed text, receipt images and WebSocket events | `python imin.py` | http://127.0.0.1:8000/ |
+| [Local thermal printer](simulators/local-thermal-printer/README.md) | 80 mm network receipt printer: raw ESC/POS on port 9100, receipts rendered as images | `python3 server.py` | http://127.0.0.1:9100/ |
+
+Run each command from the simulator's directory. The DPO and iMin simulators both use port 8000.
+To run both, start DPO on another port, for example `--port 8001`. The iMin port is set in `imin.py`.
