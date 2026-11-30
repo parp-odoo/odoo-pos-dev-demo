@@ -1,1 +1,11 @@
 python-dotenv
+
+# simulators/local-thermal-printer
+Pillow
+qrcode
+
+# simulators/imin
+fastapi
+uvicorn
+python-multipart
+websockets

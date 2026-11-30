@@ -7,12 +7,12 @@ uploaded receipt images in a browser, and records recent WebSocket events.
 ## Requirements
 
 - Python 3.8 or newer
-- FastAPI, Uvicorn, and `python-multipart`
+- FastAPI, Uvicorn, `python-multipart` and `websockets` (all in the repository's `requirements.txt`)
 
 Install the dependencies with:
 
 ```bash
-python -m pip install fastapi uvicorn python-multipart
+python -m pip install fastapi uvicorn python-multipart websockets
 ```
 
 ## Run
