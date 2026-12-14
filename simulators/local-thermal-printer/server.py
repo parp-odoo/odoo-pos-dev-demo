@@ -18,6 +18,8 @@ is used when installed to draw real QR codes.
 """
 
 import argparse
+import base64
+import binascii
 import json
 import re
 import socket
@@ -30,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
 
 try:
     from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -53,6 +56,10 @@ INVERT = bytes(255 - b for b in range(256))
 CODEPAGES = {0: "cp437", 2: "cp850", 3: "cp860", 4: "cp863", 5: "cp865", 16: "cp1252",
              17: "cp866", 18: "cp852", 19: "cp858"}
 RECEIPT_FILE = re.compile(r"^/receipts/(\d+)\.(png|bin)$")
+EPOS_PATH = "/cgi-bin/epos/service.cgi"
+EPOS_NS = "{http://www.epson-pos.com/schemas/2011/03/epos-print}"
+EPOS_ALIGN = {"left": 0, "center": 1, "right": 2}
+EPOS_PRINT_SUCCESS = 2  # ASB_PRINT_SUCCESS; no paper-end or cover-open bits
 
 # Number of argument bytes of the fixed-length commands (unknown ones are assumed to take 1).
 ESC_ARGS = {"@": 0, "2": 0, "<": 0, "i": 0, "m": 0, "S": 0, "L": 0, "$": 2, "\\": 2, "c": 2,
@@ -481,6 +488,81 @@ def sample_job():
     return job
 
 
+def epos_response(success=True, code="", status=EPOS_PRINT_SUCCESS):
+    """SOAP answer read by point_of_sale's EpsonPrinter: <response success code status>."""
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+        f'<response success="{"true" if success else "false"}" code="{code}" status="{status}" battery="0" '
+        'xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"/>'
+        '</s:Body></s:Envelope>'
+    ).encode()
+
+
+def epos_image(element):
+    """Decode an ePOS <image>: base64 of a 1-bit raster (1 = black) packed as one continuous bit stream."""
+    width, height = int(element.get("width")), int(element.get("height"))
+    payload = base64.b64decode("".join((element.text or "").split()))
+    if width % 8 == 0:
+        return EscPosRenderer._raster(payload, width, height)
+    payload = payload.ljust((width * height + 7) // 8, b"\x00")
+    stream = Image.frombytes("1", (len(payload) * 8, 1), payload.translate(INVERT))
+    image = Image.new("1", (width, height), 1)
+    for y in range(height):  # rows are not byte aligned when the width isn't a multiple of 8
+        image.paste(stream.crop((y * width, 0, (y + 1) * width, 1)), (0, y))
+    return image.convert("L")
+
+
+def epos_to_escpos(body):
+    """Translate an ePOS-Print XML document into ESC/POS so EscPosRenderer can draw it."""
+    root = ElementTree.fromstring(body)
+    document = root if root.tag == f"{EPOS_NS}epos-print" else root.find(f".//{EPOS_NS}epos-print")
+    if document is None:
+        raise ValueError("no <epos-print> element")
+    job, notes = bytearray(b"\x1b@"), []
+    size = [1, 1]
+    for element in document:
+        tag, attrs = element.tag.replace(EPOS_NS, ""), element.attrib
+        if "align" in attrs:
+            job += b"\x1ba" + bytes([EPOS_ALIGN.get(attrs["align"], 0)])
+        if tag == "image":
+            decoded = epos_image(element)
+            stride = (decoded.width + 7) // 8
+            image = Image.new("L", (stride * 8, decoded.height), 255)  # white row padding
+            image.paste(decoded, (0, 0))
+            image = image.convert("1", dither=Image.Dither.NONE)
+            job += (b"\x1dv0\x00" + stride.to_bytes(2, "little") + image.height.to_bytes(2, "little")
+                    + image.tobytes().translate(INVERT))
+        elif tag == "text":
+            if "em" in attrs:
+                job += b"\x1bE" + bytes([attrs["em"] == "true"])
+            if "ul" in attrs:
+                job += b"\x1b-" + bytes([attrs["ul"] == "true"])
+            if "reverse" in attrs:
+                job += b"\x1dB" + bytes([attrs["reverse"] == "true"])
+            if "dw" in attrs:
+                size[0] = 2 if attrs["dw"] == "true" else 1
+            if "dh" in attrs:
+                size[1] = 2 if attrs["dh"] == "true" else 1
+            size = [int(attrs.get("width", size[0])), int(attrs.get("height", size[1]))]
+            job += b"\x1d!" + bytes([(min(size[0], 8) - 1) << 4 | (min(size[1], 8) - 1)])
+            job += (element.text or "").encode()
+        elif tag == "feed":
+            if "line" in attrs:
+                job += b"\x1bd" + bytes([min(int(attrs["line"]), 255)])
+            elif "unit" in attrs:
+                job += b"\x1bJ" + bytes([min(int(attrs["unit"]), 255)])
+            else:
+                job += b"\n"
+        elif tag == "cut":
+            job += b"\x1dVB\x00"
+        elif tag == "pulse":
+            job += b"\x1bp\x00\x19\xfa"
+        else:
+            notes.append(f"<{tag}> not rendered")
+    return bytes(job), notes
+
+
 class ReceiptStore:
     def __init__(self, directory, keep):
         self.directory = Path(directory)
@@ -548,13 +630,15 @@ class PrinterServer(ThreadingHTTPServer):
         self.idle_timeout = idle_timeout
         self.quiet = quiet
 
-    def print_job(self, raw, source):
+    def print_job(self, raw, source, original=None, extra_notes=()):
+        """``original``: request body stored instead of ``raw`` (ePOS XML translated to ESC/POS)."""
         try:
             receipts = EscPosRenderer().render(raw)
         except Exception as error:  # a malformed job must not kill the connection thread
             print(f"[printer] failed to render {len(raw)} bytes from {source}: {error!r}", flush=True)
             return []
-        entries = [self.store.add(image, chunk, source, notes) for image, chunk, notes in receipts]
+        entries = [self.store.add(image, chunk if original is None else original, source, [*extra_notes, *notes])
+                   for image, chunk, notes in receipts]
         print(f"[printer] {len(raw)} bytes from {source} -> "
               f"{len(entries)} receipt(s) {[entry['id'] for entry in entries]}", flush=True)
         return entries
@@ -631,6 +715,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
         self.end_headers()
 
     def do_GET(self):
@@ -654,6 +739,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path == EPOS_PATH:
+            return self._epos_print()
         if path == "/api/test":
             raw = sample_job()
         elif path == "/api/clear":
@@ -665,6 +752,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._send({"error": "not found"}, status=HTTPStatus.NOT_FOUND)
         entries = self.server.print_job(raw, self.client_address[0])
         self._send({"status": "received", "bytes": len(raw), "receipts": [e["id"] for e in entries]})
+
+    def _epos_print(self):
+        """Epson ePOS-Print endpoint, as called by point_of_sale's EpsonPrinter."""
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        content_type = "text/xml; charset=utf-8"
+        source = self.client_address[0]
+        devid = (parse_qs(urlsplit(self.path).query).get("devid") or [""])[0]
+        if devid != "local_printer":
+            return self._send(epos_response(False, "DeviceNotFound", 0), content_type)
+        try:
+            job, notes = epos_to_escpos(body)
+        except (ElementTree.ParseError, ValueError, binascii.Error) as error:
+            print(f"[printer] invalid ePOS request from {source}: {error}", flush=True)
+            return self._send(epos_response(False, "SchemaError", 0), content_type)
+        self.server.print_job(job, source, original=body, extra_notes=["ePOS", *notes])
+        self._send(epos_response(), content_type)
 
     def do_DELETE(self):
         if urlsplit(self.path).path == "/api/receipts":
@@ -682,18 +785,27 @@ def main():
     parser.add_argument("--idle-timeout", type=float, default=1.5,
                         help="seconds of silence that end a raw job on a connection left open")
     parser.add_argument("--quiet", action="store_true", help="no HTTP request log")
+    parser.add_argument("--epos-port", type=int,
+                        help="also listen on this port (e.g. 80, needs root) so the ePOS printer IP can be plain 127.0.0.1")
     args = parser.parse_args()
 
     store = ReceiptStore(args.receipts_dir, args.keep)
     server = PrinterServer((args.host, args.port), store, args.idle_timeout, args.quiet)
+    servers = [server]
     print(f"Thermal printer listening on {args.host}:{args.port} (raw ESC/POS + HTTP)")
+    if args.epos_port:
+        servers.append(PrinterServer((args.host, args.epos_port), store, args.idle_timeout, args.quiet))
+        threading.Thread(target=servers[-1].serve_forever, daemon=True).start()
+        print(f"Also listening on {args.host}:{args.epos_port}")
+    print(f"ePOS: http://127.0.0.1:{args.epos_port or args.port}{EPOS_PATH}?devid=local_printer")
     print(f"Receipts: http://127.0.0.1:{args.port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        server.server_close()
+        for running in servers:
+            running.server_close()
 
 
 if __name__ == "__main__":

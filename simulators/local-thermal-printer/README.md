@@ -32,6 +32,29 @@ A raw job ends when the client closes the connection or stops sending for `--idl
 (default 1.5). Each paper cut (`GS V`, `ESC i`, `ESC m`) starts a new receipt. A job that ends without
 a cut is tagged `no cut`. Real-time status requests (`DLE EOT`) get the answer "online, no error".
 
+## Odoo ePOS printer (Epson ePOS-Print)
+
+The server also answers `POST /cgi-bin/epos/service.cgi?devid=local_printer`, which is where Odoo's
+**ePoS** printer type (`EpsonPrinter` in `point_of_sale`) sends its jobs. The request is SOAP XML with an
+`<epos-print>` element. POS receipts arrive as an `<image>` that is already rasterized, followed by a `<cut>`.
+Each print appears on the same page, at the top, tagged `ePOS`. **Show raw bytes** shows the XML.
+
+- Supported elements: `<image>`, `<text>` (align, em, ul, reverse, dw/dh, width/height), `<feed>`,
+  `<cut>` and `<pulse>`. Other elements are skipped and named in a tag on the receipt.
+- Response: `<response success="true" code="" status="2">`. A `devid` other than `local_printer` gets
+  `DeviceNotFound`, and a body that isn't ePOS XML gets `SchemaError`.
+
+In Odoo, create a POS printer with:
+
+| Field | Value |
+| --- | --- |
+| Printer Type | ePoS |
+| Printer IP Address | `127.0.0.1:9100` |
+| Use Local Network Access | checked. Without it, Odoo calls the printer over `https://`, which this server doesn't serve. |
+
+To use the plain address `127.0.0.1` (port 80), also listen on port 80:
+`sudo python3 server.py --epos-port 80`.
+
 ## Supported ESC/POS
 
 - Text: alignment, bold, underline, reverse, font A/B, `ESC !` / `GS !` character sizes, code pages
@@ -53,5 +76,6 @@ and `.json` (metadata). Receipts are kept across restarts. Only the last `--keep
 | `GET /api/receipts?after=<id>` | Receipts newer than `id`, newest first |
 | `GET /receipts/<id>.png` / `.bin` | Receipt image / raw bytes |
 | `POST /` or `/print` | Print the request body |
+| `POST /cgi-bin/epos/service.cgi?devid=local_printer` | Print ePOS-Print XML, answer like an Epson printer |
 | `POST /api/test` | Print the sample receipt |
 | `POST /api/clear` or `DELETE /api/receipts` | Delete all receipts |
