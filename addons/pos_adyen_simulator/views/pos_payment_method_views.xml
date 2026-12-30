@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pos_payment_method_view_form_inherit_pos_adyen_simulator" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.inherit.pos.adyen.simulator</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="pos_adyen.pos_payment_method_view_form_inherit_pos_adyen"/>
+        <field name="arch" type="xml">
+            <!-- Other terminal modules also name their page "settings". -->
+            <xpath expr="//field[@name='adyen_terminal_identifier']/ancestor::page[1]" position="inside">
+                <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert">
+                    <span>Requests go to the Adyen simulator (system parameter <code>pos_adyen_simulator.url</code>).</span>
+                    <button name="action_open_adyen_simulator" type="object" string="Open Simulator" class="btn btn-secondary btn-sm"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

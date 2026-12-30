@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `pos_adyen_simulator` and `simulators/adyen-terminal`: an offline Adyen
+  terminal that also sends the webhooks, with an **Adyen Simulator** payment
+  method in demo databases.
+
 ### Changed
 
 - The demo GIF now shows the repository's use case: a stock demo database,

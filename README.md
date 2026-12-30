@@ -45,6 +45,7 @@ browser split view, install the bundled
 | `pos_hr_extra_demo` | Employee login on the main company's demo configurations, with employees named after each supported role. |
 | `pos_stripe_simulator` | Sends Stripe Terminal traffic to `simulators/stripe-simulator` (development only). |
 | `pos_dpopay_simulator` | Sends DPO Pay terminal traffic to `simulators/dpo-terminal` (development only); demo databases get a **DPO Simulator** payment method. |
+| `pos_adyen_simulator` | Sends Adyen terminal traffic to `simulators/adyen-terminal` (development only); demo databases get an **Adyen Simulator** payment method. |
 | `l10n_de_pos_cert_demo` | German furniture shop and restaurant, Fiskaly registration via local IAP, preparation display and printers. |
 
 UrbanPiper setup is skipped when the store identifier or credentials are missing.
@@ -60,6 +61,7 @@ They are run on their own, outside Odoo. Their Python packages are in `requireme
 | --- | --- | --- | --- |
 | [DPO Pay terminal](simulators/dpo-terminal/README.md) | DPO Pay (N-Genius push) API and terminal, used with `pos_dpopay_simulator` | `python3 server.py --port 8000` | http://127.0.0.1:8000/ |
 | [Stripe Terminal](simulators/stripe-simulator/README.md) | Stripe API and Terminal JS SDK, used with `pos_stripe_simulator` | `python3 server.py --port 8099` | http://127.0.0.1:8099/ |
+| [Adyen terminal](simulators/adyen-terminal/README.md) | Adyen Terminal API, terminal and webhooks, used with `pos_adyen_simulator` | `python3 server.py --port 8098` | http://127.0.0.1:8098/ |
 | [iMin printer](simulators/imin/README.md) | iMin printer integration: shows printed text, receipt images and WebSocket events | `python imin.py` | http://127.0.0.1:8000/ |
 | [Local thermal printer](simulators/local-thermal-printer/README.md) | 80 mm network receipt printer: raw ESC/POS on port 9100, receipts rendered as images | `python3 server.py` | http://127.0.0.1:9100/ |
 
